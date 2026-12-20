@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sotondigital.github.io/mahmudul-hasan/sitemap.xml
