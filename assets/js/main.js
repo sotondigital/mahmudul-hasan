@@ -1,8 +1,7 @@
 (function () {
   "use strict";
 
-  /* ---- Contact form: put your Formspree form ID here (the part after /f/) ---- */
-  var FORMSPREE_ID = "YOUR_FORM_ID";
+  /* ---- Contact form: enquiries are emailed to this address via FormSubmit ---- */
   var CONTACT_EMAIL = "soton.digital@gmail.com";
 
   var header = document.getElementById("site-header");
@@ -55,27 +54,27 @@
         say("err", "Please add your name, a valid email and a short message so I can reply properly.");
         return;
       }
-      var waiting = FORMSPREE_ID && FORMSPREE_ID !== "YOUR_FORM_ID";
-      if (!waiting) {
-        /* Form service not connected yet: open an email draft instead of losing the enquiry. */
-        var body = "Name: " + name + "\nEmail: " + email +
-          "\nService: " + (f.get("service") || "") +
-          "\nBudget: " + (f.get("budget") || "") +
-          "\nBest time to talk: " + (f.get("when") || "") +
-          "\n\n" + message;
-        window.location.href = "mailto:" + CONTACT_EMAIL + "?subject=" +
-          encodeURIComponent("Strategy call enquiry from " + name) + "&body=" + encodeURIComponent(body);
-        say("ok", "Your email app should open with the enquiry ready to send. If nothing opens, email me at <a href=\"mailto:" + CONTACT_EMAIL + "\">" + CONTACT_EMAIL + "</a>.");
-        return;
-      }
       submit.disabled = true;
       submit.textContent = "Sending...";
-      fetch("https://formspree.io/f/" + FORMSPREE_ID, {
+      fetch("https://formsubmit.co/ajax/" + CONTACT_EMAIL, {
         method: "POST",
-        body: f,
-        headers: { Accept: "application/json" }
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          name: name,
+          email: email,
+          service: f.get("service") || "",
+          budget: f.get("budget") || "",
+          "best time to talk": f.get("when") || "",
+          message: message,
+          _subject: "Strategy call enquiry from " + name,
+          _template: "table",
+          _captcha: "false"
+        })
       }).then(function (r) {
-        if (!r.ok) throw new Error("bad response");
+        return r.json().then(function (data) {
+          if (!r.ok || !(data.success === true || data.success === "true")) throw new Error("bad response");
+        });
+      }).then(function () {
         form.reset();
         say("ok", "Thanks, " + name.split(" ")[0] + ". I have your enquiry and I will reply personally, usually the same day.");
       }).catch(function () {
